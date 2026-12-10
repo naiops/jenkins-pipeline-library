@@ -1,0 +1,23 @@
+@Library('naiops@v0.1.0') _
+
+pipeline {
+    agent any
+    options {
+        skipDefaultCheckout(true)
+        timeout(time: 30, unit: 'MINUTES')
+    }
+    stages {
+        stage('检出') {
+            steps {
+                deleteDir()
+                script { env.SOURCE_REVISION = naiopsCheckout() }
+            }
+        }
+        stage('测试与构建') {
+            steps { naiopsBuild('npm') }
+        }
+        stage('归档') {
+            steps { naiopsArchive revision: env.SOURCE_REVISION, artifacts: 'dist/**' }
+        }
+    }
+}
