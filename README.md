@@ -19,3 +19,5 @@
 ## 验证
 
 执行 `sh tests/build.sh` 检查工具命令选择、失败传播与未知类型处理。真实 Jenkins 使用示例需配置 Pipeline、Git 和 Shared Groovy Libraries 插件以及相应构建节点。
+
+提交和 Pull Request 会自动运行两组回归。第二组使用 Groovy 调用实际的共享步骤，检查 SCM 提交号、空产物处理和 revision.txt 的内容与归档顺序。可在仓库根目录执行 `groovy tests/steps.groovy` 重现。它覆盖步骤契约；Jenkins 插件兼容性仍需在对应实例做冒烟验证。

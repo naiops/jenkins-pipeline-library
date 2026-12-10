@@ -1,0 +1,16 @@
+name: 共享库回归
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 检查构建命令与失败传播
+        run: sh tests/build.sh
+      - name: 安装 Groovy 测试运行时
+        run: sudo apt-get update -qq && sudo apt-get install -y groovy
+      - name: 验证共享步骤与 AIOps 回执契约
+        run: groovy tests/steps.groovy
