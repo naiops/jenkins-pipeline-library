@@ -141,3 +141,9 @@ gitops:
 - `cosignKey` 是 Cosign 使用的密钥路径或支持的密钥引用，按所需方式在受控 Agent 注入。留空时走 Cosign 自身的无密钥签名流程，仍需要相应运行环境。通知的 `credentialsId` 仅绑定 Bearer Token；当前实现会记录目标 URL，URL 本身含密钥的 Webhook 应使用受控中转。
 - `revision.txt` 仅保存原始源码 SHA，供 AIOps 从归档根目录读取。模板的 `build-manifest.json` 为 schema `1.1`，在配置校验通过后的结束处理写出。除已有字段外，`gitops.promotions` 记录成功完成的目标、分支、清单路径、摘要和 dry-run 标记。后续目标失败或审批取消时，清单仍可保留前序目标和终态。模板记录 `image.registryVerified`，`push: false` 的本机构建结果不可用于交付。GitOps 提交 SHA 和 Argo CD 健康状态仍需在外部系统核对。
 - `naiopsNotify` 给请求加 `X-Naiops-Delivery` 头。接收端需要自行判重并核对每个目标的发送结果。模板配置加载之前的失败无法使用项目 YAML 中的通知配置。
+
+### AIOps 读取 Jenkins 构建回执
+
+[完整示例](../examples/Jenkinsfile.full-cd) 在 Registry 校验成功后生成 `image.json`，通过 `naiopsArchive` 将它和 `revision.txt` 一并归档到 Jenkins 构建的产物根目录。AIOps 按指定构建号读取这两个文件，校验 `image.json.revision` 与 `revision.txt` 相同，再读取 `containers` 数组中容器名和 `仓库@sha256:…` 的对应关系。
+
+示例以本次检出的源码 SHA 作为构建版本，容器名沿用部署清单。GitOps 提交和实际部署状态由发布流程单独核对。

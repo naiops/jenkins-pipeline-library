@@ -22,4 +22,6 @@
 4. 同次构建还会按 `APPLY_GITOPS` 决定是否推送 GitOps。在测试 GitOps 仓库的目标分支按示例路径准备 [gitops-values.yaml](gitops-values.yaml)，将实际 HTTPS 地址同时写入步骤与 `releasePolicy()`，把测试 Repo 的 Jenkins **Username with password** 凭据 ID 填入发布策略。令牌可放在 password 中，dry-run 使用仓库读权限即可。保持 `APPLY_GITOPS=false`，查看 dry-run 日志或已有相同摘要时的跳过日志，并核对目标分支提交。开启 `APPLY_GITOPS` 前在策略中配置实际发布审批组和写凭据，审批后核对 GitOps 提交里的摘要与源码 SHA。
 5. 如需通知，在受控的 Job/Folder 环境注入 `AIOPS_WEBHOOK_URL`，Agent 准备 `curl`，检查接收端是否收到本次构建状态。Webhook URL 含密钥时应先核对 [通知边界](../docs/configuration.md#凭据与回执)。
 
+接入 AIOps 时，把归档阶段的 `web` 改成部署清单中实际的容器名。在同一个成功构建中打开 Jenkins 归档根目录的 `revision.txt` 和 `image.json`。核对 `image.json.revision` 与 `revision.txt` 一致，且 `containers[].image` 是本次 Registry 核验通过的 `仓库@sha256:…`。关闭 `PUBLISH_IMAGE` 时，示例仍归档 JAR 和源码版本，且不会生成 `image.json`。
+
 `branch 'main'` 是示例里的运行条件。发布凭据、Registry 登录和可写 Docker daemon 应只对受信任的发布作业开放。共享库在每次推送后从 Registry 核对摘要，晋级前再验证不可变引用。GitOps 提交之后在 Argo CD 单独检查同步结果、健康状态与应用使用的镜像摘要。

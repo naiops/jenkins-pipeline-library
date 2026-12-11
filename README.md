@@ -31,7 +31,7 @@ naiopsCiPipeline(
 | --- | --- | --- |
 | 现有 npm 项目接入已发布版 | [基础 CI](examples/Jenkinsfile) | `dist/**` 和归档根目录的 `revision.txt` |
 | 新服务使用 YAML 模板 | [模板 Jenkinsfile](examples/Jenkinsfile.template) + [项目配置](examples/pipeline.yaml) | 业务产物、`revision.txt`、含最终状态的 `build-manifest.json` |
-| Maven 服务按步骤编排 CI/CD | [完整 Jenkinsfile](examples/Jenkinsfile.full-cd) + [GitOps values](examples/gitops-values.yaml) | JUnit、JAR、Trivy、可选镜像摘要和 SBOM。GitOps 可先 dry-run。 |
+| Maven 服务按步骤编排 CI/CD | [完整 Jenkinsfile](examples/Jenkinsfile.full-cd) + [GitOps values](examples/gitops-values.yaml) | JUnit、JAR、Trivy；镜像核验通过后归档 `image.json`，GitOps 可先 dry-run。 |
 
 见 [示例使用说明](examples/README.md) 的插件、Agent 工具、凭据及预期结果。
 

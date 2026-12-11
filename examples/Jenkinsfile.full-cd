@@ -38,6 +38,7 @@ pipeline {
                 script {
                     env.IMAGE_REF = ''
                     env.IMAGE_DIGEST = ''
+                    env.IMAGE_REGISTRY_VERIFIED = 'false'
                     env.SOURCE_REVISION = naiopsCheckout(retryCount: 2, timeoutMinutes: 10)
                 }
             }
@@ -73,6 +74,7 @@ pipeline {
                     )
                     env.IMAGE_REF = image.imageRef
                     env.IMAGE_DIGEST = image.imageDigest
+                    env.IMAGE_REGISTRY_VERIFIED = image.registryVerified == true ? 'true' : 'false'
                 }
             }
         }
@@ -89,14 +91,25 @@ pipeline {
         }
         stage('归档') {
             steps {
-                naiopsArchive(
-                    revision: env.SOURCE_REVISION,
-                    artifacts: 'target/*.jar',
-                    service: 'order-api',
-                    imageRef: env.IMAGE_REF,
-                    imageDigest: env.IMAGE_DIGEST,
-                    manifest: true
-                )
+                script {
+                    List<String> artifacts = ['target/*.jar']
+                    if (env.IMAGE_REGISTRY_VERIFIED == 'true') {
+                        String immutableImage = "${env.IMAGE_REPOSITORY}@${env.IMAGE_DIGEST}"
+                        writeFile file: 'image.json', encoding: 'UTF-8', text: groovy.json.JsonOutput.toJson([
+                            revision: env.SOURCE_REVISION,
+                            containers: [[name: 'web', image: immutableImage]]
+                        ]) + '\n'
+                        artifacts << 'image.json'
+                    }
+                    naiopsArchive(
+                        revision: env.SOURCE_REVISION,
+                        artifacts: artifacts.join(','),
+                        service: 'order-api',
+                        imageRef: env.IMAGE_REF,
+                        imageDigest: env.IMAGE_DIGEST,
+                        manifest: true
+                    )
+                }
             }
         }
         stage('GitOps 晋级') {
