@@ -6,10 +6,9 @@ import com.cloudbees.groovy.cps.NonCPS
 class ReleasePolicy {
 
     @NonCPS
-    static void authorizeBranch(Map policy, Object branch, Object changeId, Object tagName) {
-        if (!isTrustedBranch(policy, branch, changeId, tagName)) {
-            throw new IllegalArgumentException('发布策略拒绝当前构建：需受信任的源分支，且不允许变更请求或标签构建')
-        }
+    static String branchRejection(Map policy, Object branch, Object changeId, Object tagName) {
+        return isTrustedBranch(policy, branch, changeId, tagName) ? '' :
+            '发布策略拒绝当前构建：需受信任的源分支，且不允许变更请求或标签构建'
     }
 
     @NonCPS
@@ -28,16 +27,15 @@ class ReleasePolicy {
     }
 
     @NonCPS
-    static void authorizeImage(Map policy, String repository) {
-        if (!(policy?.imageRepositories instanceof List) || !policy.imageRepositories.contains(repository)) {
-            throw new IllegalArgumentException('发布策略未授权该镜像仓库')
-        }
+    static String imageRejection(Map policy, String repository) {
+        return policy?.imageRepositories instanceof List && policy.imageRepositories.contains(repository) ? '' :
+            '发布策略未授权该镜像仓库'
     }
 
     @NonCPS
-    static Map authorizeGitOps(Map policy, Map request) {
+    static Map gitOpsDecision(Map policy, Map request) {
         if (!(policy?.gitopsTargets instanceof List)) {
-            throw new IllegalArgumentException('发布策略未配置 GitOps 目标')
+            return [rejection: '发布策略未配置 GitOps 目标']
         }
         Map target = policy.gitopsTargets.find { candidate ->
             candidate instanceof Map && candidate.repoUrl == request.repoUrl &&
@@ -45,36 +43,40 @@ class ReleasePolicy {
                 candidate.imageRepository == request.imageRepository
         } as Map
         if (!target) {
-            throw new IllegalArgumentException('发布策略未授权该 GitOps 仓库、分支、路径及镜像组合')
+            return [rejection: '发布策略未授权该 GitOps 仓库、分支、路径及镜像组合']
         }
-        authorizeImage(policy, request.imageRepository as String)
+        String rejection = imageRejection(policy, request.imageRepository as String)
+        if (rejection) {
+            return [rejection: rejection]
+        }
         if (request.credentialsId && request.credentialsId != target.credentialsId) {
-            throw new IllegalArgumentException('GitOps 凭据必须由发布策略指定')
+            return [rejection: 'GitOps 凭据必须由发布策略指定']
         }
         if (target.credentialsId && !(request.repoUrl ==~ /https:\/\/[^\/@?#]+\/[^?#]+/)) {
-            throw new IllegalArgumentException('绑定 GitOps 用户名密码凭据时必须使用 HTTPS')
+            return [rejection: '绑定 GitOps 用户名密码凭据时必须使用 HTTPS']
         }
         if ((request.dryRun != true || request.requireApproval == true) && !target.submitter?.toString()?.trim()) {
-            throw new IllegalArgumentException('GitOps 写入和启用审批的演练必须在发布策略中配置审批人')
+            return [rejection: 'GitOps 写入和启用审批的演练必须在发布策略中配置审批人']
         }
-        return target
+        return [target: target]
     }
 
     @NonCPS
-    static String authorizeSigning(Map policy, String repository, Object requestedKey) {
-        authorizeImage(policy, repository)
+    static Map signingDecision(Map policy, String repository, Object requestedKey) {
+        String rejection = imageRejection(policy, repository)
+        if (rejection) {
+            return [rejection: rejection]
+        }
         if (policy.signImages != true || (requestedKey && requestedKey != policy.cosignKey)) {
-            throw new IllegalArgumentException('镜像签名及密钥引用必须由发布策略授权')
+            return [rejection: '镜像签名及密钥引用必须由发布策略授权']
         }
-        return (policy.cosignKey ?: '').toString()
+        return [key: (policy.cosignKey ?: '').toString()]
     }
 
     @NonCPS
-    static void authorizeWebhook(Map policy, String url, String credentialId) {
-        if (!(policy?.webhookCredentials instanceof Map) || policy.webhookCredentials[url] != credentialId ||
-            !url.startsWith('https://')) {
-            throw new IllegalArgumentException('Webhook Bearer 凭据必须与发布策略中的 HTTPS 目标匹配')
-        }
+    static String webhookRejection(Map policy, String url, String credentialId) {
+        return policy?.webhookCredentials instanceof Map && policy.webhookCredentials[url] == credentialId &&
+            url.startsWith('https://') ? '' : 'Webhook Bearer 凭据必须与发布策略中的 HTTPS 目标匹配'
     }
 
     @NonCPS
@@ -82,9 +84,6 @@ class ReleasePolicy {
         String ref = (imageRef ?: '').toString().trim()
         int tagSeparator = ref.lastIndexOf(':')
         String repository = tagSeparator > ref.lastIndexOf('/') ? ref.substring(0, tagSeparator) : ref
-        if (!(repository ==~ /[a-z0-9][a-z0-9.\-]*(?::[0-9]+)?(?:\/[a-z0-9][a-z0-9._\-]*)+/)) {
-            throw new IllegalArgumentException('镜像仓库必须使用小写的 Registry 主机和仓库路径')
-        }
-        return repository
+        return repository ==~ /[a-z0-9][a-z0-9.\-]*(?::[0-9]+)?(?:\/[a-z0-9][a-z0-9._\-]*)+/ ? repository : ''
     }
 }

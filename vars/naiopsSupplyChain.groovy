@@ -22,12 +22,22 @@ def call(Map options) {
     String sbomFormat = (options.sbomFormat ?: 'cyclonedx-json').toString().trim()
     String sbomFile = (options.sbomFile ?: 'sbom.cdx.json').toString().trim()
     String repository = ReleasePolicy.imageRepository(imageRef)
+    if (!repository) {
+        error '镜像仓库必须使用小写的 Registry 主机和仓库路径'
+    }
     String cosignKey = ''
     if (signEnabled) {
         Map policy = options.releasePolicy as Map
-        ReleasePolicy.authorizeBranch(policy, ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch),
-            env.CHANGE_ID, env.TAG_NAME)
-        cosignKey = ReleasePolicy.authorizeSigning(policy, repository, options.cosignKey)
+        String branch = ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch)
+        String rejection = ReleasePolicy.branchRejection(policy, branch, env.CHANGE_ID, env.TAG_NAME)
+        if (rejection) {
+            error rejection
+        }
+        Map decision = ReleasePolicy.signingDecision(policy, repository, options.cosignKey)
+        if (decision.rejection) {
+            error decision.rejection
+        }
+        cosignKey = decision.key
     }
     naiopsVerifyImage(repository: repository, digest: imageDigest)
 

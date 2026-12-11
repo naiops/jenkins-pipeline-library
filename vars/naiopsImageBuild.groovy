@@ -28,9 +28,13 @@ def call(Map options) {
     String contextDir = (options.context ?: '.').toString().trim()
     boolean push = options.push != false
     if (push) {
-        ReleasePolicy.authorizeBranch(options.releasePolicy as Map, ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch),
-            env.CHANGE_ID, env.TAG_NAME)
-        ReleasePolicy.authorizeImage(options.releasePolicy as Map, repository)
+        Map policy = options.releasePolicy as Map
+        String branch = ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch)
+        String rejection = ReleasePolicy.branchRejection(policy, branch, env.CHANGE_ID, env.TAG_NAME) ?:
+            ReleasePolicy.imageRejection(policy, repository)
+        if (rejection) {
+            error rejection
+        }
     }
     String digestFile = ConfigValidator.validateArtifactPattern(options.digestFile ?: 'image.digest')
     int timeoutMins = ConfigValidator.validatePositiveInt(options.timeoutMinutes, 20, 120, 'timeoutMinutes')

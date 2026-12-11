@@ -99,10 +99,16 @@ def call(Map inlineConfig = [:]) {
                         log.info('本次构建未获发布策略授权，仅运行 CI 和已配置的非发布步骤')
                     }
                     if (cfg.image?.enabled == true && cfg.image.push != false) {
-                        ReleasePolicy.authorizeImage(releasePolicy, cfg.image.repository.toString())
+                        String rejection = ReleasePolicy.imageRejection(releasePolicy, cfg.image.repository.toString())
+                        if (rejection) {
+                            error rejection
+                        }
                     }
                     if (cfg.supplyChain?.enabled == true && cfg.supplyChain.signEnabled == true) {
-                        ReleasePolicy.authorizeSigning(releasePolicy, cfg.image.repository.toString(), cfg.supplyChain.cosignKey)
+                        Map decision = ReleasePolicy.signingDecision(releasePolicy, cfg.image.repository.toString(), cfg.supplyChain.cosignKey)
+                        if (decision.rejection) {
+                            error decision.rejection
+                        }
                     }
                     if (cfg.gitops?.enabled == true && isBranchAllowed(ctx.gitBranch, cfg.gitops.allowedBranches)) {
                         Map gitops = cfg.gitops as Map
@@ -120,7 +126,10 @@ def call(Map inlineConfig = [:]) {
                                 retryCount: gitops.retryCount,
                                 environment: target.name ?: 'default'
                             ]
-                            ReleasePolicy.authorizeGitOps(releasePolicy, request)
+                            Map decision = ReleasePolicy.gitOpsDecision(releasePolicy, request)
+                            if (decision.rejection) {
+                                error decision.rejection
+                            }
                             gitOpsRequests << request
                         }
                     }

@@ -5,7 +5,10 @@ import io.naiops.config.ReleasePolicy
 def call(Map options) {
     String repository = (options.repository ?: '').toString().trim()
     String tag = (options.tag ?: '').toString().trim()
-    String digest = ConfigValidator.validateImageDigest(options.digest)
+    String digest = (options.digest ?: '').toString().trim()
+    if (!ConfigValidator.isImageDigest(digest)) {
+        error 'Registry 镜像摘要必须为 sha256:<64位十六进制>'
+    }
     if (ReleasePolicy.imageRepository(repository) != repository ||
         (tag && !(tag ==~ /[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}/))) {
         error '镜像仓库或标签格式无效'

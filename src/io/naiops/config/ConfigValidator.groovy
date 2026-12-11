@@ -85,10 +85,15 @@ class ConfigValidator implements Serializable {
     @NonCPS
     static String validateImageDigest(Object digest) {
         String value = digest?.toString()?.trim()
-        if (!value || !(value ==~ /sha256:[0-9a-f]{64}/)) {
+        if (!isImageDigest(value)) {
             throw new IllegalArgumentException("镜像摘要必须为 sha256:<64位十六进制>，当前为: ${value ?: '空'}")
         }
         return value
+    }
+
+    @NonCPS
+    static boolean isImageDigest(String value) {
+        return value && value ==~ /sha256:[0-9a-f]{64}/
     }
 
     @NonCPS

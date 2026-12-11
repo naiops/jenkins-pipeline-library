@@ -33,12 +33,19 @@ def call(Map options) {
     }
 
     Map policy = options.releasePolicy as Map
-    ReleasePolicy.authorizeBranch(policy, ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch),
-        env.CHANGE_ID, env.TAG_NAME)
-    Map target = ReleasePolicy.authorizeGitOps(policy, [
+    String sourceBranch = ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch)
+    String rejection = ReleasePolicy.branchRejection(policy, sourceBranch, env.CHANGE_ID, env.TAG_NAME)
+    if (rejection) {
+        error rejection
+    }
+    Map decision = ReleasePolicy.gitOpsDecision(policy, [
         repoUrl: repoUrl, branch: branch, filePath: filePath, imageRepository: imageRepository,
         credentialsId: options.credentialsId, dryRun: dryRun, requireApproval: options.requireApproval
     ])
+    if (decision.rejection) {
+        error decision.rejection
+    }
+    Map target = decision.target
 
     Map approval = [:]
     if (!dryRun || options.requireApproval == true) {

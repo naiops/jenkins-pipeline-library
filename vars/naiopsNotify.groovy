@@ -58,9 +58,12 @@ def call(Map options = [:]) {
     for (Map target : targets) {
         if (target.credentialsId) {
             Map policy = options.releasePolicy as Map
-            ReleasePolicy.authorizeBranch(policy, ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch),
-                env.CHANGE_ID, env.TAG_NAME)
-            ReleasePolicy.authorizeWebhook(policy, target.url as String, target.credentialsId as String)
+            String branch = ReleasePolicy.sourceBranch(env.BRANCH_NAME, env.GIT_BRANCH ?: options.sourceBranch)
+            String rejection = ReleasePolicy.branchRejection(policy, branch, env.CHANGE_ID, env.TAG_NAME) ?:
+                ReleasePolicy.webhookRejection(policy, target.url as String, target.credentialsId as String)
+            if (rejection) {
+                error rejection
+            }
         }
     }
 
