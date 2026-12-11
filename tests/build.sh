@@ -14,7 +14,7 @@ if [ "$*" = '--version' ]; then echo "${YARN_VERSION:-4.0.0}"; fi
 if [ "$*" = "${FAIL_ON:-__never__}" ]; then exit 17; fi
 MOCK
 chmod +x bin/tool
-for tool in npm yarn mvn; do ln -s tool "bin/$tool"; done
+for tool in npm yarn mvn go; do ln -s tool "bin/$tool"; done
 check() {
   : > calls
   NAIOPS_BUILD_TOOL=$1 sh "$script"
@@ -29,6 +29,8 @@ ln -s bin/tool mvnw
 check maven 'mvnw -B clean verify'
 ln -s bin/tool gradlew
 check gradle 'gradlew --no-daemon clean build'
+check go 'go test ./...
+go build ./...'
 if NAIOPS_BUILD_TOOL=yarn sh "$script"; then exit 1; fi
 touch yarn.lock
 check yarn 'yarn --version

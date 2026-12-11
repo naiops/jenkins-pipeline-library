@@ -1,0 +1,10 @@
+<p>执行 Trivy 依赖/镜像漏洞扫描，并支持可选的 SonarQube 质量门禁校验。</p>
+<pre><code>naiopsQualityGate(
+    mode: 'fs',
+    target: '.',
+    severity: 'HIGH,CRITICAL',
+    ignoreUnfixed: true,
+    failOnViolation: true,
+    sonarEnabled: false
+)</code></pre>
+<p><code>sonarEnabled: true</code> 用于等待业务流水线已提交的 SonarQube 分析。Trivy 返回非零状态时，会先尝试归档已生成的报告，再以扫描失败结束。</p>

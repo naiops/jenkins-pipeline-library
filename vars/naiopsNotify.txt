@@ -1,0 +1,15 @@
+<p>向一个或多个 Webhook 分发构建通知，支持 <code>generic</code>（通用 JSON / AIOps）、<code>feishu</code>（飞书）、<code>dingtalk</code>（钉钉）和 <code>slack</code> 格式，支持 <code>credentialsId</code> Bearer 鉴权与 <code>X-Naiops-Delivery</code> 幂等头。默认 <code>bestEffort: true</code>。</p>
+<pre><code>// 单目标（兼容旧用法）
+naiopsNotify(webhookUrl: env.AIOPS_WEBHOOK_URL, credentialsId: 'webhook-token', context: ctx, releasePolicy: releasePolicy)
+
+// 多目标分发（AIOps + 飞书/钉钉/Slack）
+naiopsNotify(
+    context: ctx,
+    releasePolicy: releasePolicy,
+    targets: [
+        [url: env.AIOPS_WEBHOOK_URL, format: 'generic', credentialsId: 'webhook-token'],
+        [url: env.FEISHU_BOT_URL, format: 'feishu']
+    ]
+)</code></pre>
+<p><code>credentialsId</code> 使用 Jenkins Secret text 绑定 Bearer Token。步骤会记录目标 URL，URL 自带密钥的 Webhook 请使用受控中转。</p>
+<p>认证通知要求策略授权当前来源分支，以及目标 HTTPS URL 与凭据 ID 的精确组合。</p>

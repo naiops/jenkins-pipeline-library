@@ -1,0 +1,142 @@
+@Library('naiops') _
+
+// 这份文件供受控发布 Job 使用，所有目标和凭据 ID 由 Job 维护者审批。
+def releasePolicy() {
+    [
+        branches: ['main'],
+        imageRepositories: ['registry.example.invalid/sandbox/order-api'],
+        gitopsTargets: [[
+            repoUrl: 'https://git.example.invalid/sandbox/gitops.git',
+            branch: 'main',
+            filePath: 'apps/order-api/sandbox/values.yaml',
+            imageRepository: 'registry.example.invalid/sandbox/order-api',
+            credentialsId: 'example-gitops-https',
+            submitter: 'release-managers'
+        ]]
+    ]
+}
+
+pipeline {
+    agent { label 'linux-maven' }
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        skipStagesAfterUnstable()
+        timeout(time: 60, unit: 'MINUTES')
+    }
+    parameters {
+        booleanParam(name: 'PUBLISH_IMAGE', defaultValue: false, description: '向测试镜像仓库推送镜像')
+        booleanParam(name: 'APPLY_GITOPS', defaultValue: false, description: '经人工审批后推送 GitOps 变更')
+    }
+    environment {
+        IMAGE_REPOSITORY = 'registry.example.invalid/sandbox/order-api'
+    }
+    stages {
+        stage('检出') {
+            steps {
+                deleteDir()
+                script {
+                    env.IMAGE_REF = ''
+                    env.IMAGE_DIGEST = ''
+                    env.SOURCE_REVISION = naiopsCheckout(retryCount: 2, timeoutMinutes: 10)
+                }
+            }
+        }
+        stage('测试与构建') {
+            steps {
+                naiopsBuild(
+                    tool: 'maven',
+                    timeoutMinutes: 20,
+                    junitReports: '**/target/surefire-reports/*.xml,**/target/failsafe-reports/*.xml'
+                )
+            }
+        }
+        stage('源代码扫描') {
+            steps {
+                naiopsQualityGate(mode: 'fs', target: '.', severity: 'HIGH,CRITICAL', reportFile: 'trivy-fs.json')
+            }
+        }
+        stage('构建并推送测试镜像') {
+            when {
+                allOf {
+                    branch 'main'
+                    expression { params.PUBLISH_IMAGE }
+                }
+            }
+            steps {
+                script {
+                    def image = naiopsImageBuild(
+                        repository: env.IMAGE_REPOSITORY,
+                        revision: env.SOURCE_REVISION,
+                        builder: 'docker',
+                        releasePolicy: releasePolicy()
+                    )
+                    env.IMAGE_REF = image.imageRef
+                    env.IMAGE_DIGEST = image.imageDigest
+                }
+            }
+        }
+        stage('扫描镜像并生成 SBOM') {
+            when { expression { env.IMAGE_DIGEST } }
+            steps {
+                naiopsQualityGate(
+                    mode: 'image',
+                    target: "${env.IMAGE_REPOSITORY}@${env.IMAGE_DIGEST}",
+                    reportFile: 'trivy-image.json'
+                )
+                naiopsSupplyChain(imageRef: env.IMAGE_REF, imageDigest: env.IMAGE_DIGEST)
+            }
+        }
+        stage('归档') {
+            steps {
+                naiopsArchive(
+                    revision: env.SOURCE_REVISION,
+                    artifacts: 'target/*.jar',
+                    service: 'order-api',
+                    imageRef: env.IMAGE_REF,
+                    imageDigest: env.IMAGE_DIGEST,
+                    manifest: true
+                )
+            }
+        }
+        stage('GitOps 晋级') {
+            when {
+                allOf {
+                    branch 'main'
+                    expression { params.PUBLISH_IMAGE && env.IMAGE_DIGEST }
+                }
+            }
+            steps {
+                script {
+                    naiopsGitOpsPromote(
+                        repoUrl: 'https://git.example.invalid/sandbox/gitops.git',
+                        branch: 'main',
+                        filePath: 'apps/order-api/sandbox/values.yaml',
+                        service: 'order-api',
+                        revision: env.SOURCE_REVISION,
+                        imageDigest: env.IMAGE_DIGEST,
+                        imageRepository: env.IMAGE_REPOSITORY,
+                        environment: 'sandbox',
+                        releasePolicy: releasePolicy(),
+                        dryRun: !params.APPLY_GITOPS
+                    )
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                if (env.AIOPS_WEBHOOK_URL?.trim()) {
+                    naiopsNotify(
+                        webhookUrl: env.AIOPS_WEBHOOK_URL,
+                        service: 'order-api',
+                        status: currentBuild.currentResult,
+                        revision: env.SOURCE_REVISION,
+                        imageDigest: env.IMAGE_DIGEST
+                    )
+                }
+            }
+        }
+    }
+}

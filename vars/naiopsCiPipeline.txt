@@ -1,0 +1,11 @@
+<p>通过 Scripted Pipeline 编排检出、构建和归档。按项目配置启用 Trivy、镜像、SBOM/签名、GitOps 审批与通知。</p>
+<p><code>agentMode</code>、<code>agentLabel</code>、<code>timeoutMinutes</code>、<code>cleanWorkspace</code> 和 <code>podTemplateResource</code> 从 Jenkinsfile 顶层入参读取。项目 YAML 在检出之后加载。</p>
+<pre><code>@Library('naiops') _
+
+naiopsCiPipeline(
+    configFile: '.naiops/pipeline.yaml',
+    agentLabel: 'linux-node',
+    timeoutMinutes: 30
+)</code></pre>
+<p>库默认版本需包含该步骤。项目配置至少提供 <code>service</code>，默认按 npm 构建并归档 <code>dist/**</code>。</p>
+<p>可用 <code>build.junitReports</code> 发布 JUnit 结果。项目配置校验通过后，默认在结束处理归档最终状态和已完成的 GitOps 目标。<code>archive.manifest: false</code> 可关闭清单。</p>

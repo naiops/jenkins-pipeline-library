@@ -1,0 +1,13 @@
+<p>归档已验证的构建产物并保留 Jenkins 指纹，同时在归档根目录写入 AIOps 可读取的 <code>revision.txt</code>。</p>
+<p>步骤校验调用者传入的归档模式。请限定实际产物目录与后缀，并确保匹配目录只包含允许归档的内容。</p>
+<pre><code>// 基础用法（兼容 v0.1.0）
+naiopsArchive(revision: sha, artifacts: 'dist/**')
+
+// 生产扩展：同时输出 build-manifest.json
+naiopsArchive(
+    revision: sha,
+    artifacts: 'dist/**',
+    service: 'order-api',
+    imageDigest: digest,
+    manifest: true
+)</code></pre>

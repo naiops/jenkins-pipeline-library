@@ -1,0 +1,8 @@
+<p>通过 Jenkins input 等待人工审批。可用 <code>submitter</code> 限定 Jenkins 用户或用户组。返回 <code>approved</code>、<code>approver</code>、<code>environment</code>、<code>autoApproved</code>。</p>
+<pre><code>def receipt = naiopsApprove(
+    service: 'order-api',
+    environment: 'prod',
+    submitter: 'release-managers',
+    timeoutMinutes: 30
+)</code></pre>
+<p><code>autoApprove: true</code> 会跳过人工审批，生产调用应关闭该开关并指定审批人。审批超时或操作员取消会中断步骤。</p>

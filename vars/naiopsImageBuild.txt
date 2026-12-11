@@ -1,0 +1,8 @@
+<p>使用 Kaniko、Docker 或 Docker Buildx 构建容器镜像。推送要求受控 Job 提供 <code>releasePolicy</code>，且 Agent 具备 Registry 登录与 Crane。Buildx 推送还使用 jq。</p>
+<pre><code>def img = naiopsImageBuild(
+    repository: 'registry.example.invalid/sandbox/order-api',
+    revision: sha,
+    builder: 'docker',
+    releasePolicy: releasePolicy
+)</code></pre>
+<p>推送后校验 Registry 标签和不可变引用，返回 <code>imageRef</code>、<code>imageDigest</code> 和 <code>registryVerified</code>。<code>push: false</code> 只返回本地构建结果。</p>

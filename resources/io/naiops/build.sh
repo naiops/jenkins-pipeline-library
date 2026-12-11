@@ -20,5 +20,9 @@ case "$NAIOPS_BUILD_TOOL" in
     yarn run test
     exec yarn run build
     ;;
+  go)
+    go test ./...
+    exec go build ./...
+    ;;
   *) echo '未知构建类型' >&2; exit 2 ;;
 esac

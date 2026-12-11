@@ -1,0 +1,66 @@
+# naiops Jenkins Pipeline Library 全局默认配置
+# 优先级：defaults/config.yaml < 项目 .naiops/pipeline.yaml < Jenkinsfile 显式入参
+pipeline:
+  timeoutMinutes: 45
+  disableConcurrentBuilds: true
+  keepBuilds: 30
+  cleanWorkspace: true
+  agentMode: label
+  agentLabel: ''
+  podTemplateResource: 'io/naiops/pod-templates/ci-agent.yaml'
+
+checkout:
+  timeoutMinutes: 10
+  retryCount: 2
+
+build:
+  tool: npm
+  dir: '.'
+  timeoutMinutes: 25
+
+qualityGate:
+  enabled: false
+  mode: fs
+  target: '.'
+  severity: 'HIGH,CRITICAL'
+  ignoreUnfixed: true
+  failOnViolation: true
+  reportFile: 'trivy-report.json'
+  sonarEnabled: false
+
+image:
+  enabled: false
+  builder: kaniko
+  dockerfile: 'Dockerfile'
+  context: '.'
+  repository: ''
+  push: true
+  timeoutMinutes: 20
+
+supplyChain:
+  enabled: false
+  sbomEnabled: true
+  sbomFormat: 'cyclonedx-json'
+  sbomFile: 'sbom.cdx.json'
+  signEnabled: false
+  cosignKey: ''
+
+archive:
+  enabled: true
+  artifacts: 'dist/**'
+  manifest: true
+
+gitops:
+  enabled: false
+  repoUrl: ''
+  branch: 'main'
+  filePath: ''
+  credentialsId: ''
+  dryRun: false
+  retryCount: 2
+
+notify:
+  enabled: false
+  webhookUrl: ''
+  credentialsId: ''
+  bestEffort: true

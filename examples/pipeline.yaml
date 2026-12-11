@@ -1,0 +1,11 @@
+# 复制到业务仓库的 .naiops/pipeline.yaml，与 Jenkinsfile.template 配套。
+service: example-web
+
+build:
+  tool: npm
+  dir: '.'
+  timeoutMinutes: 20
+
+archive:
+  artifacts: 'dist/**'
+  manifest: true

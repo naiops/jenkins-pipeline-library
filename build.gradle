@@ -1,0 +1,54 @@
+plugins {
+    id 'groovy'
+    id 'codenarc'
+}
+
+group = 'io.naiops'
+version = '1.0.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+    maven { url 'https://repo.jenkins-ci.org/releases/' }
+}
+
+sourceSets {
+    main {
+        groovy {
+            srcDirs = ['src', 'vars']
+        }
+        resources {
+            srcDirs = ['resources']
+        }
+    }
+    test {
+        groovy {
+            srcDirs = ['test/groovy']
+        }
+    }
+}
+
+dependencies {
+    implementation 'org.codehaus.groovy:groovy-all:3.0.21'
+    implementation 'com.cloudbees:groovy-cps:3894.vd0f0248b_a_fc4'
+
+    testImplementation 'com.lesfurets:jenkins-pipeline-unit:1.21'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+codenarc {
+    toolVersion = '3.4.0'
+    configFile = file('config/codenarc/codenarc.groovy')
+    reportFormat = 'text'
+    ignoreFailures = false
+}
+
+codenarcTest {
+    enabled = false
+}

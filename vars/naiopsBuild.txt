@@ -1,0 +1,8 @@
+<p>在 Unix 构建节点执行标准化测试与构建，任一子步骤失败即立即中断。</p>
+<p>支持构建类型：<code>maven</code>、<code>gradle</code>、<code>npm</code>、<code>yarn</code>、<code>go</code>。</p>
+<pre><code>// 简写（兼容 v0.1.0）
+naiopsBuild('npm')
+
+// 扩展参数
+naiopsBuild(tool: 'maven', dir: 'services/order', timeoutMinutes: 20, env: ['MAVEN_OPTS=-Xmx2g'])</code></pre>
+<p>可配置 <code>junitReports: 'target/surefire-reports/*.xml'</code>，路径相对 <code>dir</code>。普通构建失败后仍尝试收集已有报告，成功构建要求报告路径有匹配文件。</p>

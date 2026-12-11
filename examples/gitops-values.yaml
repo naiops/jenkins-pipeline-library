@@ -1,0 +1,6 @@
+# 放到测试 GitOps 仓库的 apps/order-api/sandbox/values.yaml。
+# Chart 需要使用 image.repository 和 image.digest 渲染不可变镜像引用。
+image:
+  repository: 'registry.example.invalid/sandbox/order-api'
+  digest: ''
+revision: ''

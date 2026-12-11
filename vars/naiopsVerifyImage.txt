@@ -1,0 +1,2 @@
+<p>从 Registry 校验不可变镜像摘要。传入 <code>tag</code> 时，也校验标签当前指向相同摘要。Agent 需安装 Crane 并按 Registry 要求配置读权限。</p>
+<pre><code>naiopsVerifyImage(repository: 'registry.example.invalid/sandbox/order-api', digest: image.imageDigest)</code></pre>

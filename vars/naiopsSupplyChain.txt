@@ -1,0 +1,9 @@
+<p>基于不可变 <code>imageRef@sha256</code> 执行供应链加固：使用 Syft 生成并归档 CycloneDX/SPDX SBOM，使用 Cosign 进行镜像签名。</p>
+<pre><code>def sc = naiopsSupplyChain(
+    imageRef: img.imageRef,
+    imageDigest: img.imageDigest,
+    sbomEnabled: true,
+    signEnabled: true,
+    releasePolicy: releasePolicy
+)</code></pre>
+<p>执行节点需用 Crane 核对按不可变摘要定位的 Registry 镜像，并安装启用功能所需的 Syft 或 Cosign。签名的 <code>cosignKey</code> 由发布策略指定。留空时使用 Cosign 无密钥流程，接入方需准备相应身份与签名环境。</p>

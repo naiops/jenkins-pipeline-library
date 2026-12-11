@@ -5,12 +5,16 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: ShellCheck 静态检查
+        run: shellcheck resources/io/naiops/build.sh resources/io/naiops/scripts/*.sh tests/*.sh
       - name: 检查构建命令与失败传播
         run: sh tests/build.sh
+      - name: 验证安全扫描、镜像构建与 GitOps 脚本
+        run: sh tests/scripts.sh
       - name: 安装 Groovy 测试运行时
         run: sudo apt-get update -qq && sudo apt-get install -y groovy
-      - name: 验证共享步骤与 AIOps 回执契约
-        run: groovy tests/steps.groovy
+      - name: 验证 src 核心层与全部共享步骤契约
+        run: groovy -cp src:test/stubs tests/steps.groovy

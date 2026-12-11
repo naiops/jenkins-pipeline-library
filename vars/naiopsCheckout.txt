@@ -1,0 +1,6 @@
+<p>复用当前 Jenkins Job 的 SCM 配置检出代码，并校验返回的 40 位小写 Git SHA-1。</p>
+<p><strong>默认用法（兼容 v0.1.0）：</strong></p>
+<pre><code>def sha = naiopsCheckout()</code></pre>
+<p><strong>扩展用法（返回元数据并开启重试与超时）：</strong></p>
+<pre><code>def scmMeta = naiopsCheckout(returnMetadata: true, retryCount: 2, timeoutMinutes: 10)
+// scmMeta.revision, scmMeta.branch, scmMeta.url</code></pre>

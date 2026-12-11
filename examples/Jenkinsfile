@@ -1,5 +1,6 @@
 @Library('naiops@v0.1.0') _
 
+// 在有 Git、Node.js 和 npm 的 Unix Agent 上构建标准 npm 项目。
 pipeline {
     agent any
     options {

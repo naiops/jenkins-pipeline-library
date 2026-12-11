@@ -1,0 +1,8 @@
+@Library('naiops') _
+
+// Jenkins 中 naiops 的默认版本需要包含 naiopsCiPipeline。
+naiopsCiPipeline(
+    configFile: '.naiops/pipeline.yaml',
+    agentLabel: 'linux-node',
+    timeoutMinutes: 30
+)

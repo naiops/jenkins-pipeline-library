@@ -1,0 +1,12 @@
+<p>晋级经过 Registry 核验的镜像摘要。目标仓库、分支、文件、镜像仓库、凭据 ID 和审批名单由受控 Job 的 <code>releasePolicy.gitopsTargets</code> 指定。实际推送前必须人工审批。</p>
+<pre><code>naiopsGitOpsPromote(
+    repoUrl: 'https://git.example.invalid/sandbox/gitops.git',
+    branch: 'main',
+    filePath: 'apps/order-api/sandbox/values.yaml',
+    imageRepository: 'registry.example.invalid/sandbox/order-api',
+    revision: sha,
+    imageDigest: img.imageDigest,
+    releasePolicy: releasePolicy,
+    dryRun: true
+)</code></pre>
+<p>目标文件需有 <code>digest:</code> 行。dry-run 仍会克隆并准备本地变更。实际同步与应用健康状态在 Argo CD 核对。</p>
