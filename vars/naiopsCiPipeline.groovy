@@ -9,7 +9,8 @@ import io.naiops.observability.Logger
 // Supports both label-based agents (default) and Kubernetes Pod Templates (agentMode: 'kubernetes').
 def call(Map inlineConfig = [:]) {
     String configFile = (inlineConfig.configFile ?: '.naiops/pipeline.yaml').toString()
-    Map overrides = new LinkedHashMap(inlineConfig ?: [:])
+    Map overrides = [:]
+    overrides.putAll(inlineConfig ?: [:])
     overrides.remove('configFile')
     Map releasePolicy = (overrides.remove('releasePolicy') ?: [:]) as Map
 
@@ -177,7 +178,8 @@ def call(Map inlineConfig = [:]) {
                         long startMs = System.currentTimeMillis()
                         String imgContainer = (cfg.image.builder ?: 'kaniko') == 'kaniko' ? 'kaniko' : ''
                         runInContainer(imgContainer) {
-                            Map imgOpts = new LinkedHashMap(cfg.image as Map)
+                            Map imgOpts = [:]
+                            imgOpts.putAll(cfg.image as Map)
                             imgOpts.revision = ctx.gitCommit
                             imgOpts.sourceBranch = ctx.gitBranch
                             imgOpts.releasePolicy = releasePolicy
@@ -194,7 +196,8 @@ def call(Map inlineConfig = [:]) {
                     stage('供应链加固') {
                         currentStage = '供应链加固'
                         long startMs = System.currentTimeMillis()
-                        Map scOpts = new LinkedHashMap(cfg.supplyChain as Map)
+                        Map scOpts = [:]
+                        scOpts.putAll(cfg.supplyChain as Map)
                         scOpts.imageRef = ctx.imageRef
                         scOpts.imageDigest = ctx.imageDigest
                         scOpts.sourceBranch = ctx.gitBranch

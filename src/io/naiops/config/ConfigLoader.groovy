@@ -48,7 +48,7 @@ class ConfigLoader implements Serializable {
         if (!envMap) {
             return [:]
         }
-        LinkedHashMap fallbacks = new LinkedHashMap()
+        Map fallbacks = [:]
         String registry = envMap.NAIOPS_REGISTRY?.toString()?.trim()
         if (registry) {
             fallbacks.image = [registry: registry]
@@ -105,7 +105,7 @@ class ConfigLoader implements Serializable {
 
     @NonCPS
     private static Map parseSimpleYaml(String yamlText) {
-        LinkedHashMap root = new LinkedHashMap()
+        Map root = [:]
         List<Map> stack = [root]
         List<Integer> indents = [-1]
 
@@ -129,7 +129,7 @@ class ConfigLoader implements Serializable {
             }
             Map current = stack[-1]
             if (!valPart) {
-                LinkedHashMap child = new LinkedHashMap()
+                Map child = [:]
                 current[key] = child
                 stack << child
                 indents << indent
@@ -172,7 +172,9 @@ class ConfigLoader implements Serializable {
             } else if (v instanceof Map) {
                 result[k] = toSerializableMap(v as Map)
             } else if (v instanceof List) {
-                result[k] = new ArrayList(v as List)
+                List items = []
+                items.addAll(v as List)
+                result[k] = items
             } else if (v != null) {
                 result[k] = v
             }
@@ -182,12 +184,14 @@ class ConfigLoader implements Serializable {
 
     @NonCPS
     private static Map toSerializableMap(Map source) {
-        LinkedHashMap copy = new LinkedHashMap()
+        Map copy = [:]
         source.each { k, v ->
             if (v instanceof Map) {
                 copy[k] = toSerializableMap(v as Map)
             } else if (v instanceof List) {
-                copy[k] = new ArrayList(v as List)
+                List items = []
+                items.addAll(v as List)
+                copy[k] = items
             } else {
                 copy[k] = v
             }

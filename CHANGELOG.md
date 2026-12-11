@@ -17,5 +17,8 @@
 - Trivy 返回非零退出码时仍尝试归档已生成的报告；模板遵守 `archive.manifest: false`。
 - `naiopsCheckout`、`naiopsBuild`、`naiopsArchive` 在保持 `v0.1.0` 100% 兼容的前提下，增强超时/重试、Go 构建支持、敏感文件归档拦截与 `build-manifest.json` 导出。
 
+### Fixed
+- 修复 Jenkins Groovy 沙盒中配置合并和构建清单归档被集合构造器拦截的问题。
+
 ## [0.1.0] - 2026-12-11
 - 初始版本：提供 `naiopsCheckout`、`naiopsBuild`、`naiopsArchive` 与基础回归测试。

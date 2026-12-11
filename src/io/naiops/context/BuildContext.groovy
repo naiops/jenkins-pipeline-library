@@ -33,7 +33,7 @@ class BuildContext implements Serializable {
     String status = 'IN_PROGRESS'
     String failureCategory = ''
     String failureMessage = ''
-    Map<String, Long> stageDurationsMs = new LinkedHashMap<>()
+    Map<String, Long> stageDurationsMs = [:]
 
     @NonCPS
     void recordStageDuration(String stageName, long durationMs) {
@@ -53,14 +53,14 @@ class BuildContext implements Serializable {
 
     @NonCPS
     Map<String, Object> toManifestMap() {
-        LinkedHashMap<String, Object> manifest = new LinkedHashMap<>()
+        Map<String, Object> manifest = [:]
         manifest.schemaVersion = MANIFEST_SCHEMA_VERSION
         manifest.service = serviceName
         if (deliveryId) {
             manifest.deliveryId = deliveryId
         }
         if (releaseId || traceId) {
-            LinkedHashMap<String, Object> tracking = new LinkedHashMap<>()
+            Map<String, Object> tracking = [:]
             if (releaseId) {
                 tracking.releaseId = releaseId
             }
@@ -74,12 +74,14 @@ class BuildContext implements Serializable {
             branch  : gitBranch,
             url     : gitUrl
         ]
+        Map<String, Long> durations = [:]
+        durations.putAll(stageDurationsMs)
         manifest.build = [
             tool          : buildTool,
             number        : buildNumber,
             url           : buildUrl,
             status        : status,
-            stageDurations: new LinkedHashMap<>(stageDurationsMs)
+            stageDurations: durations
         ]
         if (artifacts) {
             manifest.artifacts = [pattern: artifacts]
@@ -103,10 +105,14 @@ class BuildContext implements Serializable {
             ]
         }
         if (!approvals.isEmpty()) {
-            manifest.approvals = new ArrayList<>(approvals)
+            List<Map<String, Object>> approvalSnapshot = []
+            approvalSnapshot.addAll(approvals)
+            manifest.approvals = approvalSnapshot
         }
         if (!promotions.isEmpty()) {
-            manifest.gitops = [promotions: new ArrayList<>(promotions)]
+            List<Map<String, Object>> promotionSnapshot = []
+            promotionSnapshot.addAll(promotions)
+            manifest.gitops = [promotions: promotionSnapshot]
         }
         if (failureCategory) {
             manifest.failure = [
