@@ -1,0 +1,38 @@
+@Library('naiops@v0.1.0') _
+
+// This Job's SCM supplies the pipeline. The chart is built from a separate checkout.
+node('!built-in && !master') {
+    timeout(time: 12, unit: 'MINUTES') {
+        dir('guestbook-source') {
+            String revision
+            stage('检出 Guestbook 源码') {
+                deleteDir()
+                String expected = '8088f4c0d970abb09e250248cc97e35623447cb5'
+                def scmVars = checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: expected]],
+                    userRemoteConfigs: [[url: 'https://github.com/argoproj/argocd-example-apps.git',
+                        refspec: "+${expected}:refs/remotes/origin/guestbook-fixture"]],
+                    extensions: [[$class: 'CloneOption', shallow: true, depth: 1,
+                        noTags: true, honorRefspec: true]]
+                ])
+                revision = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                if (revision != expected || revision != scmVars.GIT_COMMIT) {
+                    error '实际工作区、Git 插件回执和目标业务提交不一致'
+                }
+                echo "Guestbook source checkout: ${revision}"
+            }
+            stage('打包并归档 Helm Chart') {
+                sh '''
+                    set -eu
+                    test -s helm-guestbook/Chart.yaml
+                    mkdir -p dist
+                    git archive --format=tar.gz --prefix=helm-guestbook/ -o dist/helm-guestbook.tgz HEAD:helm-guestbook
+                    tar -tzf dist/helm-guestbook.tgz | grep -Fx helm-guestbook/Chart.yaml
+                    sha256sum dist/helm-guestbook.tgz
+                '''
+                naiopsArchive revision: revision, artifacts: 'dist/helm-guestbook.tgz'
+            }
+        }
+    }
+}
