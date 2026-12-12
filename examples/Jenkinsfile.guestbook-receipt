@@ -1,4 +1,5 @@
-@Library('naiops@v0.1.0') _
+// The Folder pins naiops to v0.1.0 and disallows version overrides.
+@Library('naiops') _
 
 // This Job's SCM supplies the pipeline. The chart is built from a separate checkout.
 node('!built-in && !master') {
